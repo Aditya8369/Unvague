@@ -1,0 +1,242 @@
+import { useEffect, useMemo, useRef } from 'react';
+import { SAMPLE_REQUESTS } from '../engine/samples';
+import type { BriefItem } from '../types/brief';
+
+interface SourcePaneProps {
+  sourceText: string;
+  analyzedText: string;
+  items: BriefItem[];
+  selectedItemId: string | null;
+  isAnalyzing: boolean;
+  truncatedWarning: boolean;
+  onSourceChange: (text: string) => void;
+  onSelectSample: (text: string) => void;
+  onAnalyze: () => void;
+  onClearAll: () => void;
+  onSelectItem: (id: string | null) => void;
+}
+
+interface TextSegment {
+  key: string;
+  text: string;
+  isSelected: boolean;
+  isQuoted: boolean;
+  matchingItemId: string | null;
+  status: BriefItem['status'] | null;
+}
+
+/**
+ * Splits `text` into non-overlapping segments so repeated and overlapping
+ * quote ranges can be rendered safely as plain React text nodes (no HTML injection).
+ */
+export function buildHighlightSegments(
+  text: string,
+  items: BriefItem[],
+  selectedItemId: string | null,
+): TextSegment[] {
+  if (!text) return [];
+
+  const quotedItems = items.filter(
+    (item) =>
+      item.origin === 'source' &&
+      item.status !== 'missing' &&
+      item.start >= 0 &&
+      item.end > item.start &&
+      item.end <= text.length,
+  );
+
+  if (quotedItems.length === 0) {
+    return [
+      {
+        key: 'plain-0',
+        text,
+        isSelected: false,
+        isQuoted: false,
+        matchingItemId: null,
+        status: null,
+      },
+    ];
+  }
+
+  const boundaries = new Set<number>([0, text.length]);
+  for (const item of quotedItems) {
+    boundaries.add(item.start);
+    boundaries.add(item.end);
+  }
+
+  const sorted = Array.from(boundaries).sort((a, b) => a - b);
+  const segments: TextSegment[] = [];
+
+  for (let i = 0; i < sorted.length - 1; i++) {
+    const start = sorted[i]!;
+    const end = sorted[i + 1]!;
+    if (start >= end) continue;
+
+    const covering = quotedItems.filter((item) => item.start <= start && item.end >= end);
+    const selectedMatch = covering.find((item) => item.id === selectedItemId) ?? null;
+    const primary = selectedMatch ?? covering[0] ?? null;
+
+    segments.push({
+      key: `seg-${start}-${end}`,
+      text: text.slice(start, end),
+      isSelected: selectedMatch !== null,
+      isQuoted: covering.length > 0,
+      matchingItemId: primary ? primary.id : null,
+      status: primary ? primary.status : null,
+    });
+  }
+
+  return segments;
+}
+
+export function SourcePane({
+  sourceText,
+  analyzedText,
+  items,
+  selectedItemId,
+  isAnalyzing,
+  truncatedWarning,
+  onSourceChange,
+  onSelectSample,
+  onAnalyze,
+  onClearAll,
+  onSelectItem,
+}: SourcePaneProps) {
+  const selectedMarkRef = useRef<HTMLElement | null>(null);
+
+  const segments = useMemo(
+    () => buildHighlightSegments(analyzedText, items, selectedItemId),
+    [analyzedText, items, selectedItemId],
+  );
+
+  useEffect(() => {
+    if (selectedItemId && selectedMarkRef.current) {
+      selectedMarkRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [selectedItemId]);
+
+  const isSourceOutOfSync = analyzedText.length > 0 && sourceText !== analyzedText;
+
+  return (
+    <section
+      aria-label="Client message input and source highlights"
+      className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 print:hidden"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="text-base font-semibold text-slate-900">1. Client Message</h2>
+          <p className="text-xs text-slate-500">
+            Paste one raw email, Slack, or WhatsApp message from your client.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onClearAll}
+          className="rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+        >
+          Clear all data
+        </button>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Sample client requests">
+        <span className="mr-1 text-xs font-medium text-slate-500">Samples:</span>
+        {SAMPLE_REQUESTS.map((sample) => (
+          <button
+            key={sample.id}
+            type="button"
+            onClick={() => onSelectSample(sample.text)}
+            title={sample.subtitle}
+            className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+          >
+            {sample.title}
+          </button>
+        ))}
+      </div>
+
+      <div>
+        <label htmlFor="client-message-input" className="sr-only">
+          Client message text
+        </label>
+        <textarea
+          id="client-message-input"
+          rows={7}
+          value={sourceText}
+          onChange={(e) => onSourceChange(e.target.value)}
+          placeholder="e.g., Build a modern website quickly with a contact form. Budget is $3,500..."
+          className="w-full resize-y rounded-lg border border-slate-300 bg-white p-3 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
+        />
+        <div className="mt-1.5 flex items-center justify-between text-xs text-slate-500">
+          <span>{sourceText.length.toLocaleString()} characters</span>
+          {truncatedWarning && (
+            <span className="font-medium text-amber-700">
+              Input exceeded 50,000 characters and was truncated for analysis.
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          onClick={onAnalyze}
+          disabled={isAnalyzing}
+          className="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+        >
+          {isAnalyzing ? 'Analyzing…' : 'Analyze'}
+        </button>
+        {isSourceOutOfSync && (
+          <span className="text-xs font-medium text-amber-700">
+            Text edited since last analysis — click Analyze to refresh.
+          </span>
+        )}
+      </div>
+
+      {analyzedText.length > 0 && (
+        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+              Source Evidence View
+            </h3>
+            {selectedItemId && (
+              <button
+                type="button"
+                onClick={() => onSelectItem(null)}
+                className="text-xs font-medium text-indigo-600 hover:underline focus-visible:outline-2 focus-visible:outline-indigo-600"
+              >
+                Clear highlight
+              </button>
+            )}
+          </div>
+          <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-800">
+            {segments.map((seg) => {
+              if (!seg.isQuoted) {
+                return <span key={seg.key}>{seg.text}</span>;
+              }
+
+              const baseColor =
+                seg.status === 'unclear'
+                  ? 'bg-amber-200/70 text-amber-950'
+                  : 'bg-emerald-200/70 text-emerald-950';
+              const selectedStyle = seg.isSelected
+                ? 'ring-2 ring-indigo-600 bg-indigo-200 text-indigo-950 font-medium'
+                : 'hover:brightness-95';
+
+              return (
+                <mark
+                  key={seg.key}
+                  ref={seg.isSelected ? selectedMarkRef : undefined}
+                  data-selected={seg.isSelected ? 'true' : undefined}
+                  onClick={() => onSelectItem(seg.matchingItemId)}
+                  className={`cursor-pointer rounded px-0.5 transition ${baseColor} ${selectedStyle}`}
+                  title="Click to focus this brief item"
+                >
+                  {seg.text}
+                </mark>
+              );
+            })}
+          </p>
+        </div>
+      )}
+    </section>
+  );
+}
