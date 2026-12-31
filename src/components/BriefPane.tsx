@@ -18,15 +18,18 @@ interface BriefPaneProps {
 const STATUS_BADGE: Record<BriefStatus, { label: string; classes: string }> = {
   confirmed: {
     label: 'Confirmed',
-    classes: 'border-emerald-300 bg-emerald-50 text-emerald-800',
+    classes:
+      'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300',
   },
   unclear: {
     label: 'Unclear',
-    classes: 'border-amber-300 bg-amber-50 text-amber-800',
+    classes:
+      'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-300',
   },
   missing: {
     label: 'Missing',
-    classes: 'border-rose-300 bg-rose-50 text-rose-800',
+    classes:
+      'border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-700 dark:bg-rose-950/60 dark:text-rose-300',
   },
 };
 
@@ -85,10 +88,12 @@ export function BriefPane({
     return (
       <section
         aria-label="Project brief output"
-        className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center shadow-sm"
+        className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center shadow-sm dark:border-slate-700 dark:bg-slate-900"
       >
-        <h2 className="text-base font-semibold text-slate-900">2. Grounded Project Brief</h2>
-        <p className="mt-2 max-w-md text-sm text-slate-500">
+        <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+          2. Grounded Project Brief
+        </h2>
+        <p className="mt-2 max-w-md text-sm text-slate-500 dark:text-slate-400">
           Paste a client message or pick a sample on the left, then click <strong>Analyze</strong>.
           Every confirmed or unclear item will link back to an exact client quote, and missing
           details will stay marked <strong>To be confirmed</strong>.
@@ -104,35 +109,37 @@ export function BriefPane({
   return (
     <section
       aria-label="Project brief output"
-      className="flex flex-col gap-5 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 print:border-none print:p-0 print:shadow-none"
+      className="flex flex-col gap-5 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 dark:border-slate-800 dark:bg-slate-900 print:border-none print:bg-white print:p-0 print:shadow-none"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
         <div>
-          <h2 className="text-base font-semibold text-slate-900">2. Grounded Project Brief</h2>
-          <p className="text-xs text-slate-500">
+          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+            2. Grounded Project Brief
+          </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             Click a quoted item to highlight it in the source. Editing sets origin to “Added by you”.
           </p>
         </div>
         <div className="flex flex-wrap gap-1.5 text-xs font-medium">
-          <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-emerald-800">
+          <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
             Confirmed: {confirmedCount}
           </span>
-          <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-amber-800">
+          <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-amber-800 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
             Unclear: {unclearCount}
           </span>
-          <span className="rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-rose-800">
+          <span className="rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-rose-800 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-300">
             Missing: {missingCount}
           </span>
         </div>
       </div>
 
       {/* Deliverables Checklist */}
-      <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-700">
+      <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-950/60">
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-700 dark:text-slate-300">
           Deliverables Checklist
         </h3>
         {deliverables.length === 0 ? (
-          <p className="mt-2 text-xs text-slate-500">
+          <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
             No deliverables detected yet. Add one below if you know what is being delivered.
           </p>
         ) : (
@@ -140,7 +147,7 @@ export function BriefPane({
             {deliverables.map((task) => (
               <li
                 key={task.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 bg-white px-2.5 py-1.5"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 dark:border-slate-800 dark:bg-slate-900"
               >
                 <div className="flex min-w-0 flex-1 items-center gap-2">
                   <input
@@ -148,7 +155,7 @@ export function BriefPane({
                     type="checkbox"
                     checked={task.done}
                     onChange={() => onToggleDeliverable(task.id)}
-                    className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                    className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-800"
                   />
                   {editingDelivId === task.id ? (
                     <input
@@ -161,20 +168,22 @@ export function BriefPane({
                         if (e.key === 'Escape') setEditingDelivId(null);
                       }}
                       autoFocus
-                      className="w-full rounded border border-indigo-400 px-2 py-0.5 text-sm focus:outline-none"
+                      className="w-full rounded border border-indigo-400 bg-white px-2 py-0.5 text-sm text-slate-900 focus:outline-none dark:bg-slate-950 dark:text-slate-100"
                     />
                   ) : (
                     <label
                       htmlFor={`deliv-${task.id}`}
                       className={`cursor-pointer text-sm ${
-                        task.done ? 'text-slate-400 line-through' : 'text-slate-800'
+                        task.done
+                          ? 'text-slate-400 line-through dark:text-slate-500'
+                          : 'text-slate-800 dark:text-slate-200'
                       }`}
                     >
                       {task.text}
                     </label>
                   )}
                   {task.origin === 'user' && (
-                    <span className="shrink-0 rounded bg-indigo-50 px-1.5 py-0.5 text-[11px] font-medium text-indigo-700">
+                    <span className="shrink-0 rounded bg-indigo-50 px-1.5 py-0.5 text-[11px] font-medium text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
                       Added by you
                     </span>
                   )}
@@ -183,14 +192,14 @@ export function BriefPane({
                   <button
                     type="button"
                     onClick={() => startEditingDeliverable(task)}
-                    className="rounded px-2 py-0.5 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                    className="rounded px-2 py-0.5 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                   >
                     Edit
                   </button>
                   <button
                     type="button"
                     onClick={() => onRemoveDeliverable(task.id)}
-                    className="rounded px-2 py-0.5 text-xs font-medium text-rose-600 hover:bg-rose-50"
+                    className="rounded px-2 py-0.5 text-xs font-medium text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/60"
                   >
                     Remove
                   </button>
@@ -210,11 +219,11 @@ export function BriefPane({
             value={newDeliverable}
             onChange={(e) => setNewDeliverable(e.target.value)}
             placeholder="Add a deliverable (e.g., Responsive homepage)..."
-            className="flex-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none"
+            className="flex-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
           />
           <button
             type="submit"
-            className="rounded-md bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-800"
+            className="rounded-md bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-800"
           >
             Add
           </button>
@@ -223,7 +232,7 @@ export function BriefPane({
 
       {/* Brief Items */}
       <div className="space-y-2.5">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-700">
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-700 dark:text-slate-300">
           Extracted Brief &amp; Gaps
         </h3>
         {items.map((item) => {
@@ -242,14 +251,14 @@ export function BriefPane({
               }}
               className={`rounded-lg border p-3 transition ${
                 isSelected
-                  ? 'border-indigo-500 bg-indigo-50/40 ring-2 ring-indigo-500/20'
-                  : 'border-slate-200 bg-white hover:border-slate-300'
+                  ? 'border-indigo-500 bg-indigo-50/40 ring-2 ring-indigo-500/20 dark:bg-indigo-950/40'
+                  : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700'
               } ${canHighlight ? 'cursor-pointer' : ''}`}
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <span className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                       {item.label}
                     </span>
                     <span
@@ -258,11 +267,11 @@ export function BriefPane({
                       {badge.label}
                     </span>
                     {item.origin === 'user' ? (
-                      <span className="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700">
+                      <span className="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300">
                         Added by you
                       </span>
                     ) : canHighlight ? (
-                      <span className="text-[11px] text-slate-500">
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400">
                         Quoted: &ldquo;{item.quote}&rdquo;
                       </span>
                     ) : null}
@@ -282,14 +291,16 @@ export function BriefPane({
                           }}
                           autoFocus
                           placeholder="Enter confirmed detail..."
-                          className="w-full rounded border border-indigo-400 px-2.5 py-1 text-sm text-slate-900 focus:outline-none"
+                          className="w-full rounded border border-indigo-400 bg-white px-2.5 py-1 text-sm text-slate-900 focus:outline-none dark:bg-slate-950 dark:text-slate-100"
                         />
                       </div>
                     ) : (
                       <div className="flex flex-wrap items-center gap-2">
                         <p
                           className={`text-sm font-medium ${
-                            item.status === 'missing' ? 'italic text-slate-500' : 'text-slate-900'
+                            item.status === 'missing'
+                              ? 'italic text-slate-500 dark:text-slate-400'
+                              : 'text-slate-900 dark:text-slate-100'
                           }`}
                         >
                           {item.value}
@@ -297,7 +308,7 @@ export function BriefPane({
                         <button
                           type="button"
                           onClick={() => startEditingItem(item)}
-                          className="rounded px-1.5 py-0.5 text-xs font-medium text-indigo-600 hover:bg-indigo-50 print:hidden"
+                          className="rounded px-1.5 py-0.5 text-xs font-medium text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/60 print:hidden"
                         >
                           Edit
                         </button>
@@ -319,7 +330,7 @@ export function BriefPane({
                     onChange={(e) =>
                       onUpdateItemStatus(item.id, e.target.value as BriefStatus)
                     }
-                    className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none"
+                    className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
                   >
                     <option value="confirmed">Confirmed</option>
                     <option value="unclear">Unclear</option>

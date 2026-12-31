@@ -1,6 +1,32 @@
 import type { AppState, BriefItem, DeliverableTask } from '../types/brief';
 
 export const STORAGE_KEY = 'unvague_state_v1';
+export const THEME_STORAGE_KEY = 'unvague_theme_v1';
+
+export type ThemeMode = 'light' | 'dark';
+
+export function loadTheme(): ThemeMode {
+  try {
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'dark' || saved === 'light') {
+      return saved;
+    }
+    if (window.matchMedia?.('(prefers-color-scheme: dark)').matches) {
+      return 'dark';
+    }
+    return 'light';
+  } catch {
+    return 'light';
+  }
+}
+
+export function saveTheme(theme: ThemeMode): void {
+  try {
+    window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+  } catch {
+    // Ignore storage errors gracefully
+  }
+}
 
 export const DEFAULT_APP_STATE: AppState = {
   sourceText: '',

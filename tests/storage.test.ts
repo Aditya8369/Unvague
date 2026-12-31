@@ -3,7 +3,9 @@ import {
   clearAppState,
   DEFAULT_APP_STATE,
   loadAppState,
+  loadTheme,
   saveAppState,
+  saveTheme,
   STORAGE_KEY,
 } from '../src/state/storage';
 
@@ -92,5 +94,13 @@ describe('storage', () => {
     expect(loadAppState()).toEqual(DEFAULT_APP_STATE);
     expect(() => saveAppState(DEFAULT_APP_STATE)).not.toThrow();
     expect(() => clearAppState()).not.toThrow();
+  });
+
+  it('persists and loads dark/light theme safely', () => {
+    expect(loadTheme()).toBe('light');
+    saveTheme('dark');
+    expect(loadTheme()).toBe('dark');
+    saveTheme('light');
+    expect(loadTheme()).toBe('light');
   });
 });

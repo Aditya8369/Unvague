@@ -11,7 +11,10 @@ import {
   clearAppState,
   DEFAULT_APP_STATE,
   loadAppState,
+  loadTheme,
   saveAppState,
+  saveTheme,
+  type ThemeMode,
 } from './state/storage';
 import type { AppState, BriefItem, BriefStatus, DeliverableTask } from './types/brief';
 
@@ -25,6 +28,7 @@ function isLlmResponse(
 
 export default function App() {
   const [state, setState] = useState<AppState>(() => loadAppState());
+  const [theme, setTheme] = useState<ThemeMode>(() => loadTheme());
   const [truncatedWarning, setTruncatedWarning] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisNotice, setAnalysisNotice] = useState<string | null>(null);
@@ -35,6 +39,11 @@ export default function App() {
   useEffect(() => {
     saveAppState(state);
   }, [state]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+    saveTheme(theme);
+  }, [theme]);
 
   const runRuleBasedAnalysis = (textToAnalyze: string, notice: string | null = null) => {
     const result = analyzeClientMessage(textToAnalyze);
@@ -244,41 +253,51 @@ export default function App() {
   const hasBrief = state.analyzedText.length > 0 || state.items.length > 0;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 print:bg-white">
-      <header className="border-b border-slate-200 bg-white px-4 py-3.5 sm:px-6 print:border-none print:px-0">
+    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 print:bg-white print:text-slate-900">
+      <header className="border-b border-slate-200 bg-white px-4 py-3.5 sm:px-6 dark:border-slate-800 dark:bg-slate-900 print:border-none print:bg-white print:px-0">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-xl font-bold tracking-tight text-slate-900">Unvague</h1>
-            <p className="text-xs text-slate-500">
+            <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+              Unvague
+            </h1>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Grounded project briefs — every source claim links to an exact quote; gaps stay “To be confirmed”.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 print:hidden">
             {state.hasUserEdits && (
-              <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700">
+              <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300">
                 Unsaved edits protected
               </span>
             )}
+            <button
+              type="button"
+              onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+              aria-pressed={theme === 'dark'}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+            >
+              {theme === 'dark' ? 'Light mode' : 'Dark mode'}
+            </button>
             {hasBrief && (
               <>
                 <button
                   type="button"
                   onClick={() => setDraftsOpen(true)}
-                  className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                  className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
                 >
                   Email / WhatsApp Drafts
                 </button>
                 <button
                   type="button"
                   onClick={handleCopyMarkdown}
-                  className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                  className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
                 >
                   {copiedMd ? 'Copied Markdown!' : 'Copy Markdown'}
                 </button>
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+                  className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
                 >
                   Save as PDF
                 </button>
