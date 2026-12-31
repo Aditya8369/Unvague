@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
 import { BriefPane } from './components/BriefPane';
 import { ConfirmDialog } from './components/ConfirmDialog';
+import { DraftsModal } from './components/DraftsModal';
+import { QuestionsSection } from './components/QuestionsSection';
 import { SourcePane } from './components/SourcePane';
 import { analyzeClientMessage } from './engine/analyzer';
+import { formatBriefMarkdown } from './engine/export';
 import {
   clearAppState,
   DEFAULT_APP_STATE,
@@ -15,6 +18,8 @@ export default function App() {
   const [state, setState] = useState<AppState>(() => loadAppState());
   const [truncatedWarning, setTruncatedWarning] = useState(false);
   const [pendingAction, setPendingAction] = useState<'reanalyze' | 'clear' | null>(null);
+  const [draftsOpen, setDraftsOpen] = useState(false);
+  const [copiedMd, setCopiedMd] = useState(false);
 
   useEffect(() => {
     saveAppState(state);
@@ -155,8 +160,21 @@ export default function App() {
     }));
   };
 
+  const handleCopyMarkdown = async () => {
+    try {
+      const md = formatBriefMarkdown(state.items, state.deliverables);
+      await navigator.clipboard.writeText(md);
+      setCopiedMd(true);
+      setTimeout(() => setCopiedMd(false), 1800);
+    } catch {
+      // Ignore clipboard errors
+    }
+  };
+
+  const hasBrief = state.analyzedText.length > 0 || state.items.length > 0;
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-screen bg-slate-50 text-slate-900 print:bg-white">
       <header className="border-b border-slate-200 bg-white px-4 py-3.5 sm:px-6 print:border-none print:px-0">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
           <div>
@@ -165,16 +183,43 @@ export default function App() {
               Grounded project briefs — every source claim links to an exact quote; gaps stay “To be confirmed”.
             </p>
           </div>
-          {state.hasUserEdits && (
-            <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 print:hidden">
-              Unsaved edits protected from overwrite
-            </span>
-          )}
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
+            {state.hasUserEdits && (
+              <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700">
+                Unsaved edits protected
+              </span>
+            )}
+            {hasBrief && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setDraftsOpen(true)}
+                  className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                >
+                  Email / WhatsApp Drafts
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopyMarkdown}
+                  className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                >
+                  {copiedMd ? 'Copied Markdown!' : 'Copy Markdown'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+                >
+                  Save as PDF
+                </button>
+              </>
+            )}
+          </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 print:px-0 print:py-2">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2 print:block">
           <SourcePane
             sourceText={state.sourceText}
             analyzedText={state.analyzedText}
@@ -189,21 +234,31 @@ export default function App() {
             onSelectItem={(id) => setState((prev) => ({ ...prev, selectedItemId: id }))}
           />
 
-          <BriefPane
-            items={state.items}
-            deliverables={state.deliverables}
-            selectedItemId={state.selectedItemId}
-            hasAnalyzed={state.analyzedText.length > 0 || state.items.length > 0}
-            onSelectItem={(id) => setState((prev) => ({ ...prev, selectedItemId: id }))}
-            onUpdateItemValue={handleUpdateItemValue}
-            onUpdateItemStatus={handleUpdateItemStatus}
-            onAddDeliverable={handleAddDeliverable}
-            onToggleDeliverable={handleToggleDeliverable}
-            onEditDeliverable={handleEditDeliverable}
-            onRemoveDeliverable={handleRemoveDeliverable}
-          />
+          <div className="flex flex-col gap-6">
+            <BriefPane
+              items={state.items}
+              deliverables={state.deliverables}
+              selectedItemId={state.selectedItemId}
+              hasAnalyzed={hasBrief}
+              onSelectItem={(id) => setState((prev) => ({ ...prev, selectedItemId: id }))}
+              onUpdateItemValue={handleUpdateItemValue}
+              onUpdateItemStatus={handleUpdateItemStatus}
+              onAddDeliverable={handleAddDeliverable}
+              onToggleDeliverable={handleToggleDeliverable}
+              onEditDeliverable={handleEditDeliverable}
+              onRemoveDeliverable={handleRemoveDeliverable}
+            />
+
+            <QuestionsSection items={state.items} />
+          </div>
         </div>
       </main>
+
+      <DraftsModal
+        open={draftsOpen}
+        items={state.items}
+        onClose={() => setDraftsOpen(false)}
+      />
 
       <ConfirmDialog
         open={pendingAction !== null}
