@@ -6,17 +6,28 @@ import { QuestionsSection } from './components/QuestionsSection';
 import { SourcePane } from './components/SourcePane';
 import { analyzeClientMessage } from './engine/analyzer';
 import { formatBriefMarkdown } from './engine/export';
+import { verifyAllQuotes } from './engine/quoteVerify';
 import {
   clearAppState,
   DEFAULT_APP_STATE,
   loadAppState,
   saveAppState,
 } from './state/storage';
-import type { AppState, BriefStatus } from './types/brief';
+import type { AppState, BriefItem, BriefStatus, DeliverableTask } from './types/brief';
+
+function isLlmResponse(
+  data: unknown,
+): data is { items: BriefItem[]; deliverables: DeliverableTask[] } {
+  if (typeof data !== 'object' || data === null) return false;
+  const record = data as Record<string, unknown>;
+  return Array.isArray(record.items) && Array.isArray(record.deliverables);
+}
 
 export default function App() {
   const [state, setState] = useState<AppState>(() => loadAppState());
   const [truncatedWarning, setTruncatedWarning] = useState(false);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [analysisNotice, setAnalysisNotice] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<'reanalyze' | 'clear' | null>(null);
   const [draftsOpen, setDraftsOpen] = useState(false);
   const [copiedMd, setCopiedMd] = useState(false);
@@ -25,9 +36,10 @@ export default function App() {
     saveAppState(state);
   }, [state]);
 
-  const runAnalysis = (textToAnalyze: string) => {
+  const runRuleBasedAnalysis = (textToAnalyze: string, notice: string | null = null) => {
     const result = analyzeClientMessage(textToAnalyze);
     setTruncatedWarning(result.truncated);
+    setAnalysisNotice(notice);
     setState((prev) => ({
       ...prev,
       sourceText: textToAnalyze,
@@ -37,6 +49,64 @@ export default function App() {
       hasUserEdits: false,
       selectedItemId: null,
     }));
+  };
+
+  const runAnalysis = async (textToAnalyze: string) => {
+    if (!state.llmEnabled || !textToAnalyze.trim()) {
+      runRuleBasedAnalysis(textToAnalyze, null);
+      return;
+    }
+
+    setIsAnalyzing(true);
+    setAnalysisNotice(null);
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 13_000);
+
+    try {
+      const response = await fetch('/api/extract', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: textToAnalyze }),
+        signal: controller.signal,
+      });
+
+      if (!response.ok) {
+        runRuleBasedAnalysis(
+          textToAnalyze,
+          'Optional AI extraction was unavailable — used local rule-based analyzer instead.',
+        );
+        return;
+      }
+
+      const payload: unknown = await response.json();
+      if (!isLlmResponse(payload)) {
+        runRuleBasedAnalysis(
+          textToAnalyze,
+          'Optional AI output failed validation — used local rule-based analyzer instead.',
+        );
+        return;
+      }
+
+      const verifiedItems = verifyAllQuotes(textToAnalyze, payload.items);
+      setTruncatedWarning(false);
+      setState((prev) => ({
+        ...prev,
+        sourceText: textToAnalyze,
+        analyzedText: textToAnalyze,
+        items: verifiedItems,
+        deliverables: payload.deliverables,
+        hasUserEdits: false,
+        selectedItemId: null,
+      }));
+    } catch {
+      runRuleBasedAnalysis(
+        textToAnalyze,
+        'Optional AI extraction failed or timed out — used local rule-based analyzer instead.',
+      );
+    } finally {
+      clearTimeout(timeout);
+      setIsAnalyzing(false);
+    }
   };
 
   const handleAnalyzeClick = () => {
@@ -225,11 +295,16 @@ export default function App() {
             analyzedText={state.analyzedText}
             items={state.items}
             selectedItemId={state.selectedItemId}
-            isAnalyzing={false}
+            isAnalyzing={isAnalyzing}
+            llmEnabled={state.llmEnabled}
+            analysisNotice={analysisNotice}
             truncatedWarning={truncatedWarning}
             onSourceChange={(text) => setState((prev) => ({ ...prev, sourceText: text }))}
             onSelectSample={handleSelectSample}
             onAnalyze={handleAnalyzeClick}
+            onToggleLlm={(enabled) =>
+              setState((prev) => ({ ...prev, llmEnabled: enabled }))
+            }
             onClearAll={handleClearAllClick}
             onSelectItem={(id) => setState((prev) => ({ ...prev, selectedItemId: id }))}
           />

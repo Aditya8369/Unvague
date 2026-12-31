@@ -8,10 +8,13 @@ interface SourcePaneProps {
   items: BriefItem[];
   selectedItemId: string | null;
   isAnalyzing: boolean;
+  llmEnabled: boolean;
+  analysisNotice: string | null;
   truncatedWarning: boolean;
   onSourceChange: (text: string) => void;
   onSelectSample: (text: string) => void;
   onAnalyze: () => void;
+  onToggleLlm: (enabled: boolean) => void;
   onClearAll: () => void;
   onSelectItem: (id: string | null) => void;
 }
@@ -95,10 +98,13 @@ export function SourcePane({
   items,
   selectedItemId,
   isAnalyzing,
+  llmEnabled,
+  analysisNotice,
   truncatedWarning,
   onSourceChange,
   onSelectSample,
   onAnalyze,
+  onToggleLlm,
   onClearAll,
   onSelectItem,
 }: SourcePaneProps) {
@@ -175,6 +181,25 @@ export function SourcePane({
         </div>
       </div>
 
+      <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+        <label className="flex cursor-pointer items-start gap-2.5">
+          <input
+            type="checkbox"
+            checked={llmEnabled}
+            onChange={(e) => onToggleLlm(e.target.checked)}
+            className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+          />
+          <span className="text-xs text-slate-700">
+            <strong className="font-semibold text-slate-900">
+              Use optional AI extraction (OpenAI)
+            </strong>{' '}
+            — Off by default. Enabling sends the pasted client text to a third-party LLM via{' '}
+            <code className="rounded bg-slate-200/70 px-1 py-0.5">/api/extract</code>. Falls back
+            to the local rule-based analyzer on any failure.
+          </span>
+        </label>
+      </div>
+
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
@@ -190,6 +215,15 @@ export function SourcePane({
           </span>
         )}
       </div>
+
+      {analysisNotice && (
+        <p
+          role="status"
+          className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"
+        >
+          {analysisNotice}
+        </p>
+      )}
 
       {analyzedText.length > 0 && (
         <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
